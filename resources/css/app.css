@@ -1,0 +1,126 @@
+@import 'bootstrap/dist/css/bootstrap.min.css';
+@import 'bootstrap-icons/font/bootstrap-icons.min.css';
+
+/* ===== Paleta oscura (única) ===== */
+:root, [data-bs-theme="dark"] {
+  color-scheme: dark;
+
+  --bs-body-bg: #181f23;
+  --bs-body-color: #c2d8dd;
+  --bs-heading-color: #8fd0db;
+  --bs-emphasis-color: #bfe3ea;
+  --bs-secondary-color: #93a3ab;
+  --bs-border-color: #2b373d;
+
+  --bs-primary: #5db3c1;
+  --bs-primary-rgb: 93, 179, 193;
+  --bs-link-color: #5db3c1;
+  --bs-link-hover-color: #84c8d3;
+
+  --ce-surface: #20292e;
+  --ce-topbar: #1d3a41;
+  --ce-activo-bg: #25414a;
+  --ce-activo-txt: #8fd0db;
+}
+
+/* ===== Botón principal ===== */
+.btn-primary {
+  --bs-btn-bg: #5db3c1;
+  --bs-btn-border-color: #5db3c1;
+  --bs-btn-color: #10242a;
+  --bs-btn-hover-bg: #7cc5d1;
+  --bs-btn-hover-border-color: #7cc5d1;
+  --bs-btn-hover-color: #10242a;
+  --bs-btn-active-bg: #8fd0db;
+  --bs-btn-active-border-color: #8fd0db;
+  --bs-btn-active-color: #10242a;
+  --bs-btn-disabled-bg: #5db3c1;
+  --bs-btn-disabled-border-color: #5db3c1;
+}
+
+/* ===== Estructura ===== */
+.ce-topbar { background: var(--ce-topbar); }
+
+.ce-sidebar {
+  background: var(--ce-surface);
+  border-right: 1px solid var(--bs-border-color);
+}
+@media (min-width: 768px) {
+  .ce-sidebar { position: sticky; top: 0; height: 100vh; overflow-y: auto; }
+}
+
+.ce-menu a {
+  display: flex; align-items: center; gap: .7rem;
+  padding: .7rem 1.1rem;
+  color: var(--bs-body-color);
+  text-decoration: none;
+  border-left: 3px solid transparent;
+}
+.ce-menu a:hover { background: var(--ce-activo-bg); }
+.ce-menu a.activo {
+  background: var(--ce-activo-bg);
+  color: var(--ce-activo-txt);
+  border-left-color: var(--bs-primary);
+  font-weight: 600;
+}
+.ce-menu a.pronto { opacity: .45; pointer-events: none; }
+.ce-menu i { font-size: 1.1rem; }
+
+/* ===== Tarjetas y modales ===== */
+.card { background: var(--ce-surface); border-color: var(--bs-border-color); }
+.modal-content { background: var(--ce-surface); }
+.ce-acceso {
+  display: block; text-decoration: none; color: inherit;
+  transition: transform .15s, box-shadow .15s;
+}
+.ce-acceso:hover { transform: translateY(-2px); box-shadow: 0 .4rem 1rem rgba(0,0,0,.35); }
+.ce-acceso.pronto { opacity: .45; pointer-events: none; }
+.ce-acceso i { font-size: 2rem; color: var(--bs-primary); }
+
+/* ===== Login ===== */
+.ce-login-icono { font-size: 2.5rem; color: var(--bs-primary); }
+
+/* ===== Sin blanco: todo en celeste ===== */
+.ce-topbar .navbar-brand,
+.ce-topbar .text-white {
+  color: #8fd0db !important;
+}
+
+.badge.bg-light {
+  background-color: var(--bs-primary) !important;
+  color: #10242a !important;
+}
+
+.btn-outline-light {
+  --bs-btn-color: #8fd0db;
+  --bs-btn-border-color: #8fd0db;
+  --bs-btn-hover-color: #10242a;
+  --bs-btn-hover-bg: #8fd0db;
+  --bs-btn-hover-border-color: #8fd0db;
+  --bs-btn-active-color: #10242a;
+  --bs-btn-active-bg: #8fd0db;
+  --bs-btn-active-border-color: #8fd0db;
+}
+
+.ce-topbar .navbar-toggler {
+  border-color: #8fd0db;
+}
+
+/* ===== Impresión: fondo blanco y letras negras ===== */
+@media print {
+  :root, [data-bs-theme="dark"] {
+    --bs-body-bg: #fff;
+    --bs-body-color: #000;
+    --bs-body-color-rgb: 0, 0, 0;
+    --bs-heading-color: #000;
+    --bs-emphasis-color: #000;
+    --bs-secondary-color: #333;
+    --bs-secondary-rgb: 51, 51, 51;
+    --bs-border-color: #999;
+    --bs-primary: #000;
+    --bs-primary-rgb: 0, 0, 0;
+    --ce-surface: #fff;
+  }
+  body { background: #fff !important; }
+  .card { border-color: #000; }
+}

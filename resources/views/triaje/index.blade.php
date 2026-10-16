@@ -1,0 +1,127 @@
+@extends('layouts.app')
+
+@section('titulo', 'Triaje')
+
+@section('contenido')
+<div class="mb-3">
+    <h3 class="mb-0">{{ $esMedico ? 'Triaje de mis pacientes' : 'Triaje' }}</h3>
+    <small class="text-secondary">{{ now()->locale('es')->isoFormat('dddd D [de] MMMM [de] YYYY') }}</small>
+</div>
+
+@unless($esMedico)
+<div class="card mb-4">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-hourglass-split"></i> Pacientes esperando triaje</span>
+        <span class="badge text-bg-primary">{{ $pendientes->count() }}</span>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>N.º</th>
+                    <th>Hora</th>
+                    <th>Paciente</th>
+                    <th>Médico</th>
+                    <th class="text-end">Acción</th>
+                </tr>
+            </thead>
+            <tbody>
+            @forelse($pendientes as $f)
+                <tr>
+                    <td class="fw-bold">{{ $f->numero ?? '—' }}</td>
+                    <td>{{ substr($f->hora, 0, 5) }}</td>
+                    <td>
+                        {{ $f->paciente->paterno }} {{ $f->paciente->materno }}, {{ $f->paciente->nombre }}
+                        <br><small class="text-secondary">{{ $f->ci_paciente }} · {{ $f->paciente->edad_texto }}</small>
+                    </td>
+                    <td>
+                        @if($f->agenda?->medico)
+                            {{ $f->agenda->medico->paterno }}, {{ $f->agenda->medico->nombre }}
+                            @if($f->agenda->medico->especialidad)
+                                <br><small class="text-secondary">{{ $f->agenda->medico->especialidad }}</small>
+                            @endif
+                        @else
+                            —
+                        @endif
+                    </td>
+                    <td class="text-end">
+                        <a href="{{ route('triaje.create', ['ficha' => $f->id_ficha]) }}" class="btn btn-sm btn-primary">
+                            <i class="bi bi-heart-pulse"></i> Tomar signos
+                        </a>
+                    </td>
+                </tr>
+            @empty
+                <tr>
+                    <td colspan="5" class="text-center text-secondary py-4">
+                        No hay pacientes esperando triaje.
+                    </td>
+                </tr>
+            @endforelse
+            </tbody>
+        </table>
+    </div>
+</div>
+@endunless
+
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-check2-circle"></i> Triajes realizados hoy</span>
+        <span class="badge text-bg-secondary">{{ $realizados->count() }}</span>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Hora</th>
+                    <th>Paciente</th>
+                    <th>Signos vitales</th>
+                    <th>Registró</th>
+                    <th>Estado</th>
+                    <th class="text-end">Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+            @forelse($realizados as $t)
+                <tr>
+                    <td>{{ substr($t->hora, 0, 5) }}</td>
+                    <td>
+                        {{ $t->ficha->paciente->paterno }} {{ $t->ficha->paciente->materno }}, {{ $t->ficha->paciente->nombre }}
+                        <br><small class="text-secondary">{{ $t->ficha->ci_paciente }}</small>
+                    </td>
+                    <td>
+                        <small>
+                            PA {{ $t->presion_arterial ?: '—' }} ·
+                            FC {{ $t->frecuencia_cardiaca ?? '—' }} ·
+                            T° {{ $t->temperatura }} °C<br>
+                            {{ $t->peso }} kg · {{ $t->altura }} cm · IMC {{ $t->imc }}
+                        </small>
+                    </td>
+                    <td>{{ $t->enfermero?->nombre }} {{ $t->enfermero?->paterno }}</td>
+                    <td>
+                        <span class="badge text-bg-{{ \App\Models\Ficha::COLORES[$t->ficha->estado] ?? 'secondary' }}">
+                            {{ \App\Models\Ficha::ESTADOS[$t->ficha->estado] ?? $t->ficha->estado }}
+                        </span>
+                    </td>
+                    <td class="text-end text-nowrap">
+                        <a href="{{ route('triaje.show', $t) }}" class="btn btn-sm btn-outline-secondary" title="Ver detalle">
+                            <i class="bi bi-eye"></i>
+                        </a>
+                        @if(!$esMedico && $t->ficha->estado === 'en_espera')
+                            <a href="{{ route('triaje.edit', $t) }}" class="btn btn-sm btn-outline-primary" title="Corregir">
+                                <i class="bi bi-pencil"></i>
+                            </a>
+                        @endif
+                    </td>
+                </tr>
+            @empty
+                <tr>
+                    <td colspan="6" class="text-center text-secondary py-4">
+                        {{ $esMedico ? 'Todavía no hay triajes de tus pacientes hoy.' : 'Todavía no hay triajes registrados hoy.' }}
+                    </td>
+                </tr>
+            @endforelse
+            </tbody>
+        </table>
+    </div>
+</div>
+@endsection
