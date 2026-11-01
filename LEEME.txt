@@ -1,6 +1,8 @@
 
-Recuperar el administrador 
+Recuperar el administrador, todo desde 0 
 php artisan db:seed --class=AdminSeeder
+para no resetear todo
+php artisan db:seed
 
 Ejecutar solo el seeder del administrador. 
 Si existe, le restablece los datos y la contraseña 

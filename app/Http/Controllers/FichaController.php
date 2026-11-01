@@ -50,10 +50,58 @@ class FichaController extends Controller
         $ci = strtoupper(trim((string) $request->query('ci', '')));
         $paciente = $ci !== '' ? Paciente::find($ci) : null;
 
+        $disponibles = $paciente ? $this->agendasDisponibles() : collect();
+
+        $etiqueta = fn ($a) => $a->medico->especialidad ?: 'Sin especialidad';
+
+        // Especialidades que tienen al menos un horario con cupos libres
+        $especialidades = $disponibles->map($etiqueta)->unique()->sort()->values();
+
+        $esp = (string) $request->query('esp', '');
+        if (!$especialidades->contains($esp)) {
+            $esp = '';
+        }
+
+        // Médicos de la especialidad elegida (o todos si no se eligió ninguna)
+        $medicos = $disponibles
+            ->when($esp !== '', fn ($c) => $c->filter(fn ($a) => $etiqueta($a) === $esp))
+            ->pluck('medico')
+            ->unique('ci')
+            ->sortBy(fn ($m) => $m->paterno . $m->nombre)
+            ->values();
+
+        $medico = (string) $request->query('medico', '');
+        if (!$medicos->contains('ci', $medico)) {
+            $medico = '';
+        }
+
+        // Se muestran los 5 horarios más cercanos; "Ver más" suma 5 cada vez
+        $mostrar = max(5, min(50, (int) $request->query('mostrar', 5)));
+
+        // Solo se listan horarios cuando se eligió una especialidad o un médico
+        $agendas = collect();
+        $totalAgendas = 0;
+
+        if ($esp !== '' || $medico !== '') {
+            $agendas = $disponibles
+                ->when($esp !== '', fn ($c) => $c->filter(fn ($a) => $etiqueta($a) === $esp))
+                ->when($medico !== '', fn ($c) => $c->where('ci_empleado', $medico))
+                ->values();
+
+            $totalAgendas = $agendas->count();
+            $agendas = $agendas->take($mostrar);
+        }
+
         return view('fichas.create', [
-            'ci'       => $ci,
-            'paciente' => $paciente,
-            'agendas'  => $paciente ? $this->agendasDisponibles() : collect(),
+            'ci'             => $ci,
+            'paciente'       => $paciente,
+            'especialidades' => $especialidades,
+            'medicos'        => $medicos,
+            'esp'            => $esp,
+            'medico'         => $medico,
+            'agendas'        => $agendas,
+            'totalAgendas'   => $totalAgendas,
+            'mostrar'        => $mostrar,
         ]);
     }
 
@@ -153,6 +201,7 @@ class FichaController extends Controller
 
     // ---------- auxiliares ----------
 
+    // Solo los horarios de médicos (con cupos) reciben fichas
     private function agendasDisponibles()
     {
         $hoy = today()->toDateString();
@@ -161,6 +210,7 @@ class FichaController extends Controller
         return Agenda::with('medico')
             ->withCount(['fichas as ocupados' => fn ($q) => $q->where('estado', '<>', 'cancelada')])
             ->where('estado', 'abierta')
+            ->whereNotNull('cupos')
             ->where('fecha', '<=', today()->addDays(30)->toDateString())
             ->where(function ($q) use ($hoy, $ahora) {
                 $q->where('fecha', '>', $hoy)
@@ -174,6 +224,9 @@ class FichaController extends Controller
 
     private function validarAgenda(Agenda $agenda): void
     {
+        if ($agenda->cupos === null) {
+            throw ValidationException::withMessages(['id_agenda' => 'Ese horario no recibe fichas (no es de un médico).']);
+        }
         if ($agenda->estado !== 'abierta') {
             throw ValidationException::withMessages(['id_agenda' => 'Esa agenda está cerrada.']);
         }

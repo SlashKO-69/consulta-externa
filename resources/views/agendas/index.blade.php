@@ -1,119 +1,114 @@
 @extends('layouts.app')
 
-@section('titulo', 'Agendas')
+@section('titulo', 'Horarios')
 
 @section('contenido')
+@php
+    $dias = collect(range(0, 6))->map(fn ($i) => $inicio->copy()->addDays($i));
+    $rango = $inicio->copy()->locale('es')->translatedFormat('d M') . ' – ' . $fin->copy()->locale('es')->translatedFormat('d M Y');
+    $filtros = ['q' => $buscar, 'rol' => $rol];
+    // 07:00 -> 07 ; 07:30 -> 07:30
+    $hora = fn ($t) => substr($t, 3, 2) === '00' ? substr($t, 0, 2) : substr($t, 0, 5);
+@endphp
+
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-    <h3 class="mb-0">Agendas de atención</h3>
-    <a href="{{ route('agendas.create') }}" class="btn btn-primary">
-        <i class="bi bi-plus-lg"></i> Nueva agenda
+    <h3 class="mb-0">Horarios</h3>
+    <a href="{{ route('agendas.lote') }}" class="btn btn-primary">
+        <i class="bi bi-calendar-plus"></i> Cargar horario del mes
     </a>
 </div>
 
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+    <a href="{{ route('agendas.index', $filtros + ['semana' => $inicio->copy()->subWeek()->toDateString()]) }}"
+       class="btn btn-outline-secondary" title="Semana anterior">
+        <i class="bi bi-chevron-left"></i>
+    </a>
+    <span class="px-2 fw-semibold">{{ $rango }}</span>
+    <a href="{{ route('agendas.index', $filtros + ['semana' => $inicio->copy()->addWeek()->toDateString()]) }}"
+       class="btn btn-outline-secondary" title="Semana siguiente">
+        <i class="bi bi-chevron-right"></i>
+    </a>
+    <a href="{{ route('agendas.index', $filtros) }}" class="btn btn-link">Hoy</a>
+</div>
+
 <form method="GET" class="row g-2 mb-3">
-    <div class="col-md-3">
-        <label class="form-label small text-secondary mb-1">Desde</label>
-        <input type="date" name="desde" value="{{ $desde }}" class="form-control">
+    <input type="hidden" name="semana" value="{{ $inicio->toDateString() }}">
+    <div class="col-md-6">
+        <input type="search" name="q" value="{{ $buscar }}" class="form-control" placeholder="Buscar por nombre o CI">
     </div>
-    <div class="col-md-5">
-        <label class="form-label small text-secondary mb-1">Médico</label>
-        <select name="medico" class="form-select">
-            <option value="">Todos los médicos</option>
-            @foreach($medicos as $m)
-                <option value="{{ $m->ci }}" @selected($medico === $m->ci)>
-                    {{ $m->paterno }} {{ $m->materno }}, {{ $m->nombre }}
-                </option>
+    <div class="col-md-3">
+        <select name="rol" class="form-select">
+            <option value="">Todos los roles</option>
+            @foreach(\App\Models\Empleado::ROLES as $clave => $nombre)
+                <option value="{{ $clave }}" @selected($rol === $clave)>{{ $nombre }}</option>
             @endforeach
         </select>
     </div>
-    <div class="col-md-4 d-flex align-items-end gap-2">
-        <button class="btn btn-outline-primary">Filtrar</button>
-        <a href="{{ route('agendas.index') }}" class="btn btn-link">Limpiar</a>
+    <div class="col-md-3 d-flex gap-2">
+        <button class="btn btn-outline-primary">Buscar</button>
+        <a href="{{ route('agendas.index', ['semana' => $inicio->toDateString()]) }}" class="btn btn-link">Limpiar</a>
     </div>
 </form>
+
+@if($hayHorarios)
+    @if(count($sinCobertura) === 0)
+        <p class="small text-success mb-2">
+            <i class="bi bi-check-circle"></i> Toda la semana está cubierta las 24 horas.
+        </p>
+    @else
+        <p class="small text-warning mb-2">
+            <i class="bi bi-exclamation-triangle"></i>
+            Sin cobertura de 24 horas:
+            {{ collect($sinCobertura)->map(fn ($f) => $f->copy()->locale('es')->translatedFormat('D d'))->implode(', ') }}.
+        </p>
+    @endif
+@endif
 
 <div class="card">
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
             <thead>
                 <tr>
-                    <th>Fecha</th>
-                    <th>Horario</th>
-                    <th>Médico</th>
-                    <th>Cupos</th>
-                    <th>Estado</th>
-                    <th class="text-end">Acciones</th>
+                    <th>Empleado</th>
+                    @foreach($dias as $f)
+                        <th class="text-center {{ $f->isToday() ? 'text-info' : '' }}">
+                            {{ $f->copy()->locale('es')->translatedFormat('D') }}
+                            <span class="fw-normal">{{ $f->day }}</span>
+                        </th>
+                    @endforeach
                 </tr>
             </thead>
             <tbody>
-            @forelse($agendas as $a)
-                @php
-                    $finalizada = $a->finalizada;
-                    $lleno = $a->ocupados >= $a->cupos;
-                @endphp
+            @forelse($empleados as $e)
                 <tr>
-                    <td>{{ $a->fecha->locale('es')->translatedFormat('D d/m/Y') }}</td>
-                    <td>{{ substr($a->hora_inicio, 0, 5) }} – {{ substr($a->hora_fin, 0, 5) }}</td>
-                    <td>
-                        {{ $a->medico->paterno }} {{ $a->medico->materno }}, {{ $a->medico->nombre }}
-                        @if($a->medico->especialidad)
-                            <br><small class="text-secondary">{{ $a->medico->especialidad }}</small>
-                        @endif
+                    <td class="text-nowrap">
+                        <a href="{{ route('agendas.lista', ['empleado' => $e->ci]) }}" class="text-decoration-none">
+                            {{ $e->paterno }} {{ $e->materno }}, {{ $e->nombre }}
+                        </a>
+                        <br>
+                        <small class="text-secondary">{{ \App\Models\Empleado::ROLES[$e->rol] ?? $e->rol }}</small>
                     </td>
-                    <td>
-                        {{ $a->ocupados }} / {{ $a->cupos }}
-                        @if($lleno && !$finalizada)
-                            <span class="badge text-bg-danger ms-1">Lleno</span>
-                        @endif
-                    </td>
-                    <td>
-                        @if($finalizada)
-                            <span class="badge bg-secondary">Finalizada</span>
-                        @elseif($a->estado === 'abierta')
-                            <span class="badge bg-success">Abierta</span>
-                        @else
-                            <span class="badge text-bg-warning">Cerrada</span>
-                        @endif
-                    </td>
-                    <td class="text-end text-nowrap">
-                        @unless($finalizada)
-                            <a href="{{ route('agendas.edit', $a) }}" class="btn btn-sm btn-outline-primary" title="Editar">
-                                <i class="bi bi-pencil"></i>
-                            </a>
-
-                            @if($a->estado === 'abierta')
-                                <form method="POST" action="{{ route('agendas.cerrar', $a) }}" class="d-inline"
-                                      data-confirm="¿Cerrar esta agenda? Ya no admitirá nuevas reservas."
-                                      data-confirm-estilo="warning">
-                                    @csrf @method('PATCH')
-                                    <button class="btn btn-sm btn-outline-warning" title="Cerrar agenda">
-                                        <i class="bi bi-lock"></i>
-                                    </button>
-                                </form>
+                    @foreach($dias as $f)
+                        @php $delDia = $porEmpleado->get($e->ci)?->get($f->toDateString()); @endphp
+                        <td class="text-center text-nowrap {{ $f->isToday() ? 'table-active' : '' }}">
+                            @if($delDia)
+                                @foreach($delDia as $a)
+                                    <div title="{{ substr($a->hora_inicio, 0, 5) }} – {{ substr($a->hora_fin, 0, 5) }}{{ $a->cruza_medianoche ? ' (termina al día siguiente)' : '' }}">
+                                        {{ $hora($a->hora_inicio) }}–{{ $hora($a->hora_fin) }}
+                                        @if($a->cruza_medianoche)
+                                            <i class="bi bi-moon-stars text-info"></i>
+                                        @endif
+                                    </div>
+                                @endforeach
                             @else
-                                <form method="POST" action="{{ route('agendas.abrir', $a) }}" class="d-inline">
-                                    @csrf @method('PATCH')
-                                    <button class="btn btn-sm btn-outline-success" title="Reabrir agenda">
-                                        <i class="bi bi-unlock"></i>
-                                    </button>
-                                </form>
+                                <span class="text-secondary">·</span>
                             @endif
-                        @endunless
-
-                        @if($a->ocupados === 0)
-                            <form method="POST" action="{{ route('agendas.destroy', $a) }}" class="d-inline"
-                                  data-confirm="¿Eliminar esta agenda? Esta acción no se puede deshacer.">
-                                @csrf @method('DELETE')
-                                <button class="btn btn-sm btn-outline-danger" title="Eliminar">
-                                    <i class="bi bi-trash"></i>
-                                </button>
-                            </form>
-                        @endif
-                    </td>
+                        </td>
+                    @endforeach
                 </tr>
             @empty
                 <tr>
-                    <td colspan="6" class="text-center text-secondary py-4">No hay agendas para ese filtro.</td>
+                    <td colspan="8" class="text-center text-secondary py-4">No hay empleados para esa búsqueda.</td>
                 </tr>
             @endforelse
             </tbody>
@@ -121,5 +116,10 @@
     </div>
 </div>
 
-<div class="mt-3">{{ $agendas->links() }}</div>
+<p class="text-secondary small mt-2 mb-0">
+    Horas en formato de 24 h. <i class="bi bi-moon-stars text-info"></i> termina al día siguiente.
+    Toca el nombre de un empleado para ver o cambiar sus horarios.
+</p>
+
+<div class="mt-3">{{ $empleados->links() }}</div>
 @endsection

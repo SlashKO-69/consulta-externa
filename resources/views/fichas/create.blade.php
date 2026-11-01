@@ -51,6 +51,11 @@
         </div>
     </div>
 
+    {{-- Formulario vacío: lo usan los dos desplegables de abajo para filtrar los horarios --}}
+    <form id="filtros" method="GET" action="{{ route('fichas.create') }}">
+        <input type="hidden" name="ci" value="{{ $paciente->ci }}">
+    </form>
+
     <form method="POST" action="{{ route('fichas.store') }}">
         @csrf
         <input type="hidden" name="ci_paciente" value="{{ $paciente->ci }}">
@@ -63,23 +68,57 @@
         @enderror
 
         <div class="card">
-            <div class="card-header">Elige la agenda</div>
-            @if($agendas->isEmpty())
-                <div class="card-body">
-                    <div class="alert alert-info mb-0">
-                        No hay agendas con cupos disponibles.
-                        <a href="{{ route('agendas.create') }}" class="alert-link">Crear una agenda</a>
+            <div class="card-header">Elige el horario</div>
+
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label" for="esp">Especialidad</label>
+                        <select id="esp" name="esp" form="filtros" class="form-select"
+                                onchange="this.form.elements['medico'].value=''; this.form.submit()">
+                            <option value="">Elige una especialidad</option>
+                            @foreach($especialidades as $e)
+                                <option value="{{ $e }}" @selected($esp === $e)>{{ $e }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label" for="medico">Médico (opcional)</label>
+                        <select id="medico" name="medico" form="filtros" class="form-select"
+                                onchange="this.form.submit()">
+                            <option value="">Cualquier médico</option>
+                            @foreach($medicos as $m)
+                                <option value="{{ $m->ci }}" @selected($medico === $m->ci)>
+                                    {{ $m->paterno }} {{ $m->materno }}, {{ $m->nombre }}{{ $esp === '' && $m->especialidad ? ' — ' . $m->especialidad : '' }}
+                                </option>
+                            @endforeach
+                        </select>
                     </div>
                 </div>
+            </div>
+
+            @if($esp === '' && $medico === '')
+                <div class="card-body border-top text-center text-secondary py-4">
+                    @if($especialidades->isEmpty())
+                        No hay horarios con cupos disponibles.
+                        <a href="{{ route('agendas.index') }}">Ver horarios</a>
+                    @else
+                        Elige una especialidad o un médico para ver sus horarios.
+                    @endif
+                </div>
+            @elseif($agendas->isEmpty())
+                <div class="card-body border-top text-center text-secondary py-4">
+                    No hay horarios con cupos para esa selección.
+                </div>
             @else
-                <div class="table-responsive">
+                <div class="table-responsive border-top">
                     <table class="table table-hover align-middle mb-0">
                         <thead>
                             <tr>
                                 <th></th>
                                 <th>Fecha</th>
                                 <th>Horario</th>
-                                <th>Médico</th>
+                                @if($medico === '')<th>Médico</th>@endif
                                 <th>Cupos libres</th>
                             </tr>
                         </thead>
@@ -98,21 +137,47 @@
                                     </label>
                                     @if($a->fecha->isToday())
                                         <span class="badge text-bg-primary ms-1">Hoy</span>
+                                    @elseif($a->fecha->isTomorrow())
+                                        <span class="badge text-bg-info ms-1">Mañana</span>
                                     @endif
                                 </td>
                                 <td>{{ substr($a->hora_inicio, 0, 5) }} – {{ substr($a->hora_fin, 0, 5) }}</td>
-                                <td>
-                                    {{ $a->medico->paterno }}, {{ $a->medico->nombre }}
-                                    @if($a->medico->especialidad)
-                                        <br><small class="text-secondary">{{ $a->medico->especialidad }}</small>
-                                    @endif
-                                </td>
+                                @if($medico === '')
+                                    <td>
+                                        {{ $a->medico->paterno }}, {{ $a->medico->nombre }}
+                                        @if($a->medico->especialidad)
+                                            <br><small class="text-secondary">{{ $a->medico->especialidad }}</small>
+                                        @endif
+                                    </td>
+                                @endif
                                 <td>{{ $a->cupos - $a->ocupados }} de {{ $a->cupos }}</td>
                             </tr>
                         @endforeach
                         </tbody>
                     </table>
                 </div>
+
+                @if($totalAgendas > $agendas->count())
+                    {{-- Quedan más horarios por ver --}}
+                    <div class="card-body border-top d-flex flex-wrap justify-content-between align-items-center gap-2">
+                        <span class="small text-secondary">
+                            Mostrando los {{ $agendas->count() }} más cercanos de {{ $totalAgendas }}.
+                        </span>
+                        <a class="btn btn-sm btn-outline-secondary"
+                           href="{{ route('fichas.create', ['ci' => $paciente->ci, 'esp' => $esp, 'medico' => $medico, 'mostrar' => $mostrar + 5]) }}">
+                            Ver 5 más
+                        </a>
+                    </div>
+                @elseif($mostrar > 5)
+                    {{-- Ya se mostraron todos: se ofrece volver al inicio de la lista --}}
+                    <div class="card-body border-top d-flex flex-wrap justify-content-between align-items-center gap-2">
+                        <span class="small text-secondary">Ya viste todos los horarios disponibles.</span>
+                        <a class="btn btn-sm btn-outline-secondary"
+                           href="{{ route('fichas.create', ['ci' => $paciente->ci, 'esp' => $esp, 'medico' => $medico]) }}">
+                            <i class="bi bi-arrow-up"></i> Volver
+                        </a>
+                    </div>
+                @endif
 
                 <div class="card-body border-top">
                     <div class="form-check">
@@ -122,7 +187,7 @@
                             El paciente está presente: admitir ahora
                         </label>
                         <div class="form-text" id="admitirAyuda">
-                            Elige primero una agenda de hoy para poder admitir ahora.
+                            Elige primero un horario de hoy para poder admitir ahora.
                         </div>
                     </div>
                 </div>
@@ -153,11 +218,11 @@
                 if (!esHoy) { admitir.checked = false; }
 
                 if (!elegida) {
-                    ayuda.textContent = 'Elige primero una agenda de hoy para poder admitir ahora.';
+                    ayuda.textContent = 'Elige primero un horario de hoy para poder admitir ahora.';
                 } else if (esHoy) {
                     ayuda.textContent = 'Pasa directo a triaje.';
                 } else {
-                    ayuda.textContent = 'Esta agenda no es de hoy: la ficha quedará reservada y se admitirá el día de la cita.';
+                    ayuda.textContent = 'Este horario no es de hoy: la ficha quedará reservada y se admitirá el día de la cita.';
                 }
             }
 

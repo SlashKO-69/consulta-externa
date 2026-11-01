@@ -13,6 +13,10 @@ class EmpleadoController extends Controller
         $q = trim($request->input('q', ''));
         $estado = $request->input('estado', '');
 
+        // Tipo de empleado (rol): solo se acepta uno de los roles válidos
+        $rol = $request->input('rol', '');
+        $rol = is_string($rol) && array_key_exists($rol, Empleado::ROLES) ? $rol : '';
+
         $empleados = Empleado::query()
             ->when($q !== '', function ($query) use ($q) {
                 $like = '%' . $q . '%';
@@ -22,12 +26,15 @@ class EmpleadoController extends Controller
                     ->orWhere('paterno', 'ilike', $like)
                     ->orWhere('materno', 'ilike', $like));
             })
+            ->when($rol !== '', fn ($query) => $query->where('rol', $rol))
             ->when(in_array($estado, ['activo', 'baja']), fn ($query) => $query->where('estado', $estado))
             ->orderBy('paterno')->orderBy('nombre')
             ->paginate(10)
             ->withQueryString();
 
-        return view('empleados.index', compact('empleados', 'q', 'estado'));
+        $roles = Empleado::ROLES;
+
+        return view('empleados.index', compact('empleados', 'q', 'estado', 'rol', 'roles'));
     }
 
     public function create()
@@ -140,14 +147,14 @@ class EmpleadoController extends Controller
     private function atributos(): array
     {
         return [
-            'ci' => 'cédula', 
-            'nombre' => 'nombre', 
+            'ci' => 'cédula',
+            'nombre' => 'nombre',
             'paterno' => 'apellido paterno',
-            'materno' => 'apellido materno', 
-            'rol' => 'rol', 
+            'materno' => 'apellido materno',
+            'rol' => 'rol',
             'especialidad' => 'especialidad',
-            'correo' => 'correo', 
-            'telefono' => 'teléfono', 
+            'correo' => 'correo',
+            'telefono' => 'teléfono',
             'password' => 'contraseña',
         ];
     }

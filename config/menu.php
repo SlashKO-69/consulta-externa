@@ -7,8 +7,9 @@ return [
     ['label' => 'Agendas',           'icon' => 'bi-calendar-week',    'route' => 'agendas.index',    'roles' => ['admision']],
     ['label' => 'Fichas',            'icon' => 'bi-ticket-detailed',  'route' => 'fichas.index',     'roles' => ['admision']],
     ['label' => 'Triaje',            'icon' => 'bi-heart-pulse',      'route' => 'triaje.index',     'roles' => ['enfermero', 'medico']],
-    ['label' => 'Consulta médica',   'icon' => 'bi-clipboard2-pulse', 'route' => 'consultas.index',  'roles' => ['medico']],
+    ['label' => 'Consulta médica',   'icon' => 'bi-clipboard2-pulse', 'route' => 'consulta.index',   'roles' => ['medico']],
     ['label' => 'Traslados',         'icon' => 'bi-arrow-left-right', 'route' => 'traslados.index',  'roles' => ['medico']],
     ['label' => 'Pagos y convenios', 'icon' => 'bi-cash-coin',        'route' => 'pagos.index',      'roles' => ['cajero']],
-    ['label' => 'Reportes',          'icon' => 'bi-bar-chart',        'route' => 'reportes.index',   'roles' => ['administrador']],
+    ['label' => 'Reportes',          'icon' => 'bi-bar-chart',        'route' => 'reportes.index',   'roles' => ['administrador', 'medico']],
+    ['label' => 'Mi horario',        'icon' => 'bi-person-badge',     'route' => 'horario.mio',      'roles' => null],
 ];

@@ -11,12 +11,20 @@
 </div>
 
 <form method="GET" class="row g-2 mb-3">
-    <div class="col-md-6">
+    <div class="col-md-4">
         <input type="search" name="q" value="{{ $q }}" class="form-control"
                placeholder="Buscar por cédula, nombre o apellido">
     </div>
     <div class="col-md-3">
-        <select name="estado" class="form-select">
+        <select name="rol" class="form-select" aria-label="Tipo de empleado">
+            <option value="">Todos los tipos</option>
+            @foreach($roles as $clave => $nombre)
+                <option value="{{ $clave }}" @selected($rol === (string) $clave)>{{ $nombre }}</option>
+            @endforeach
+        </select>
+    </div>
+    <div class="col-md-2">
+        <select name="estado" class="form-select" aria-label="Estado">
             <option value="">Todos los estados</option>
             <option value="activo" @selected($estado === 'activo')>Activos</option>
             <option value="baja" @selected($estado === 'baja')>Dados de baja</option>

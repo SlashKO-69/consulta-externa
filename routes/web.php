@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AgendaController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\ConsultaController;
 use App\Http\Controllers\CuentaController;
 use App\Http\Controllers\EmpleadoController;
 use App\Http\Controllers\FichaController;
@@ -9,6 +10,7 @@ use App\Http\Controllers\PacienteAuthController;
 use App\Http\Controllers\PacienteController;
 use App\Http\Controllers\PacienteCuentaController;
 use App\Http\Controllers\PortalController;
+use App\Http\Controllers\ReporteController;
 use App\Http\Controllers\TriajeController;
 use Illuminate\Support\Facades\Route;
 
@@ -44,6 +46,9 @@ Route::middleware(['auth', 'rol'])->group(function () {
     Route::get('/cuenta', [CuentaController::class, 'edit'])->name('cuenta.edit');
     Route::put('/cuenta/password', [CuentaController::class, 'update'])->name('cuenta.password');
 
+    // Mi horario (cualquier empleado)
+    Route::get('/mi-horario', [AgendaController::class, 'mio'])->name('horario.mio');
+
     // Solo administrador
     Route::middleware('rol:administrador')->group(function () {
         Route::resource('empleados', EmpleadoController::class)->except(['show', 'destroy']);
@@ -59,6 +64,10 @@ Route::middleware(['auth', 'rol'])->group(function () {
         Route::patch('pacientes/{paciente}/cuenta-web/reiniciar', [PacienteCuentaController::class, 'reiniciar'])
             ->name('pacientes.cuenta.reiniciar');
 
+        // Horarios del personal (agenda): semana, lista por empleado y carga mensual
+        Route::get('agendas/lista', [AgendaController::class, 'lista'])->name('agendas.lista');
+        Route::get('agendas/lote', [AgendaController::class, 'loteCreate'])->name('agendas.lote');
+        Route::post('agendas/lote', [AgendaController::class, 'loteStore'])->name('agendas.lote.store');
         Route::resource('agendas', AgendaController::class)->except(['show']);
         Route::patch('agendas/{agenda}/cerrar', [AgendaController::class, 'cerrar'])->name('agendas.cerrar');
         Route::patch('agendas/{agenda}/abrir', [AgendaController::class, 'abrir'])->name('agendas.abrir');
@@ -85,5 +94,21 @@ Route::middleware(['auth', 'rol'])->group(function () {
         Route::put('triaje/{triaje}', [TriajeController::class, 'update'])->name('triaje.update');
     });
 
- 
+    // Consulta médica: la atiende solo el médico
+    Route::middleware('rol:medico')->prefix('consulta')->name('consulta.')->group(function () {
+        Route::get('/', [ConsultaController::class, 'index'])->name('index');
+        Route::get('atender/{ficha}', [ConsultaController::class, 'create'])
+            ->whereNumber('ficha')->name('create');
+        Route::post('atender/{ficha}', [ConsultaController::class, 'store'])
+            ->whereNumber('ficha')->name('store');
+        Route::get('{consulta}', [ConsultaController::class, 'show'])
+            ->whereNumber('consulta')->name('show');
+    });
+
+    // Reportes y cuadernos virtuales: administrador y médico (el médico ve solo lo suyo)
+    Route::middleware('rol:administrador,medico')->prefix('reportes')->name('reportes.')->group(function () {
+        Route::get('/', [ReporteController::class, 'index'])->name('index');
+        Route::get('pdf', [ReporteController::class, 'pdf'])->name('pdf');
+        Route::get('excel', [ReporteController::class, 'excel'])->name('excel');
+    });
 });
