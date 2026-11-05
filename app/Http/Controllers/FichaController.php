@@ -141,7 +141,7 @@ class FichaController extends Controller
 
             return Ficha::create([
                 'fecha'       => $agenda->fecha,
-                'hora'        => $agenda->hora_inicio,
+                'hora'        => now()->format('H:i:s'),
                 'estado'      => $admitir ? 'admitida' : 'reservada',
                 'canal'       => 'presencial',
                 'ci_paciente' => $datos['ci_paciente'],

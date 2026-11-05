@@ -64,7 +64,7 @@ class Reservas
 
             return Ficha::create([
                 'fecha'       => $agenda->fecha,
-                'hora'        => $agenda->hora_inicio,
+                'hora'        => now()->format('H:i:s'),
                 'estado'      => ($admitir && $agenda->fecha->isToday()) ? 'admitida' : 'reservada',
                 'canal'       => $canal,
                 'ci_paciente' => $ci,
