@@ -63,9 +63,9 @@
                     <td>
                         @if($f->agenda?->medico)
                             {{ $f->agenda->medico->paterno }}, {{ $f->agenda->medico->nombre }}
-                            @if($f->agenda->medico->especialidad)
-                                <br><small class="text-secondary">{{ $f->agenda->medico->especialidad }}</small>
-                            @endif
+                            <br><small class="text-secondary">
+                                {{ $f->agenda->medico->ci }}@if($f->agenda->medico->especialidad) · {{ $f->agenda->medico->especialidad }}@endif
+                            </small>
                         @else
                             —
                         @endif

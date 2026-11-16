@@ -1,15 +1,12 @@
 
-Recuperar el administrador, todo desde 0 
-php artisan db:seed --class=AdminSeeder
-
-para no resetear todo
-php artisan db:seed
-
-Ejecutar solo el seeder del administrador. 
-Si existe, le restablece los datos y la contraseña 
-a admin123 y lo deja activo. Si no existe, lo crea. 
-
+Esto es para generar todos los datos o cargarlos denuevo, como un rebirh
+     php artisan db:seed
+En el caso q quiera resetear explusivamente al administrador
+    php artisan db:seed --class=AdminSeeder
+Esto lo utilizo para borrar todos los datos, en caso de cualquier modificacion
+    php artisan db:seed --class=BorrarSeeder
 Borra todas las tablas, las crea denuevo, y vuelve a crear el usuario administrador
-php artisan migrate:fresh --seed
+    php artisan migrate:fresh --seed
 
+   
 

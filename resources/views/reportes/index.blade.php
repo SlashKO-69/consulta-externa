@@ -16,6 +16,11 @@
                href="{{ route('reportes.index', array_merge($f, ['tipo' => $clave])) }}">{{ $nombre }}</a>
         </li>
     @endforeach
+    <li class="nav-item">
+        <a class="nav-link" href="{{ route('reportes.graficos', request()->only(['desde', 'hasta', 'especialidad', 'medico', 'paciente'])) }}">
+            <i class="bi bi-pie-chart"></i> Gráficos
+        </a>
+    </li>
 </ul>
 
 {{-- Filtros --}}

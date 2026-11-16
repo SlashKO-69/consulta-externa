@@ -9,7 +9,8 @@ return [
     ['label' => 'Triaje',            'icon' => 'bi-heart-pulse',      'route' => 'triaje.index',     'roles' => ['enfermero', 'medico']],
     ['label' => 'Consulta médica',   'icon' => 'bi-clipboard2-pulse', 'route' => 'consulta.index',   'roles' => ['medico']],
     ['label' => 'Traslados',         'icon' => 'bi-arrow-left-right', 'route' => 'traslados.index',  'roles' => ['medico']],
-    ['label' => 'Pagos y convenios', 'icon' => 'bi-cash-coin',        'route' => 'pagos.index',      'roles' => ['cajero']],
+    ['label' => 'Pagos',             'icon' => 'bi-cash-coin',        'route' => 'pagos.index',      'roles' => ['cajero']],
+    ['label' => 'Seguros y precios', 'icon' => 'bi-shield-check',     'route' => 'convenios.index',  'roles' => ['administrador']],
     ['label' => 'Reportes',          'icon' => 'bi-bar-chart',        'route' => 'reportes.index',   'roles' => ['administrador', 'medico']],
     ['label' => 'Mi horario',        'icon' => 'bi-person-badge',     'route' => 'horario.mio',      'roles' => null],
 ];

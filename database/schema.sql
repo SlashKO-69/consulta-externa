@@ -1,692 +1,231 @@
---
--- PostgreSQL database dump
---
 
-\restrict kbCPnkxzy1dvG8WWmjf78zNr4Fqu0ONBCwHeubRqP8nBgHSekyScmwzNMTVzS7s
+DROP TABLE IF EXISTS
+    Pago_Detalle,
+    Traslado,
+    Receta,
+    Registro_SOAP,
+    Consulta_Medica,
+    Pago,
+    Triaje,
+    Ficha_Admision,
+    Agenda,
+    Arancel,
+    Diagnostico,
+    Convenio,
+    Empleado,
+    Paciente
+CASCADE;
 
--- Dumped from database version 18.4
--- Dumped by pg_dump version 18.4
+DROP SEQUENCE IF EXISTS sin_cedula_seq;
+DROP SEQUENCE IF EXISTS recibo_seq;
 
--- Started on 2026-10-16 14:15:14
+-- =============================================================================
+-- TABLAS INDEPENDIENTES
+-- =============================================================================
 
-SET statement_timeout = 0;
-SET lock_timeout = 0;
-SET idle_in_transaction_session_timeout = 0;
-SET transaction_timeout = 0;
-SET client_encoding = 'UTF8';
-SET standard_conforming_strings = on;
-SELECT pg_catalog.set_config('search_path', '', false);
-SET check_function_bodies = false;
-SET xmloption = content;
-SET client_min_messages = warning;
-SET row_security = off;
-
-SET default_tablespace = '';
-
-SET default_table_access_method = heap;
-
---
--- TOC entry 225 (class 1259 OID 18484)
--- Name: agenda; Type: TABLE; Schema: public; Owner: -
---
-
-CREATE TABLE public.agenda (
-    id_agenda integer NOT NULL,
-    fecha date NOT NULL,
-    hora_inicio time without time zone NOT NULL,
-    hora_fin time without time zone NOT NULL,
-    cupos integer NOT NULL,
-    estado character varying(20) DEFAULT 'abierta'::character varying NOT NULL,
-    ci_empleado character varying(20) NOT NULL,
-    CONSTRAINT agenda_cupos_check CHECK ((cupos > 0))
+CREATE TABLE Paciente (
+    Ci               VARCHAR(20) PRIMARY KEY,
+    nombre           VARCHAR(100) NOT NULL,
+    paterno          VARCHAR(100) NOT NULL,
+    materno          VARCHAR(100),
+    celular          VARCHAR(15),
+    fecha_nacimiento DATE,
+    sexo             VARCHAR(10),
+    direccion        VARCHAR(200),
+    password         VARCHAR(255),          -- solo si el paciente crea cuenta web
+    remember_token   VARCHAR(100),
+    created_at       TIMESTAMP(0),
+    updated_at       TIMESTAMP(0)
 );
 
-
---
--- TOC entry 224 (class 1259 OID 18483)
--- Name: agenda_id_agenda_seq; Type: SEQUENCE; Schema: public; Owner: -
---
-
-CREATE SEQUENCE public.agenda_id_agenda_seq
-    AS integer
-    START WITH 1
-    INCREMENT BY 1
-    NO MINVALUE
-    NO MAXVALUE
-    CACHE 1;
-
-
---
--- TOC entry 5001 (class 0 OID 0)
--- Dependencies: 224
--- Name: agenda_id_agenda_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
---
-
-ALTER SEQUENCE public.agenda_id_agenda_seq OWNED BY public.agenda.id_agenda;
-
-
---
--- TOC entry 233 (class 1259 OID 18572)
--- Name: consulta_medica; Type: TABLE; Schema: public; Owner: -
---
-
-CREATE TABLE public.consulta_medica (
-    id_consulta integer NOT NULL,
-    fecha date,
-    subjetivo text,
-    objetivo text,
-    diagnostico text,
-    codigo_cie character varying(20),
-    plan text,
-    motivo text,
-    tipo character varying(50),
-    id_ficha integer NOT NULL,
-    ci_empleado character varying(20) NOT NULL
+CREATE TABLE Empleado (
+    Ci               VARCHAR(20) PRIMARY KEY,
+    nombre           VARCHAR(100) NOT NULL,
+    paterno          VARCHAR(100) NOT NULL,
+    materno          VARCHAR(100),
+    rol              VARCHAR(50)  NOT NULL,
+    especialidad     VARCHAR(100),
+    correo           VARCHAR(150) UNIQUE,
+    telefono         VARCHAR(15),
+    password         VARCHAR(255) NOT NULL,
+    estado           VARCHAR(20)  NOT NULL DEFAULT 'activo',
+    remember_token   VARCHAR(100),
+    created_at       TIMESTAMP(0),
+    updated_at       TIMESTAMP(0)
 );
 
-
---
--- TOC entry 232 (class 1259 OID 18571)
--- Name: consulta_medica_id_consulta_seq; Type: SEQUENCE; Schema: public; Owner: -
---
-
-CREATE SEQUENCE public.consulta_medica_id_consulta_seq
-    AS integer
-    START WITH 1
-    INCREMENT BY 1
-    NO MINVALUE
-    NO MAXVALUE
-    CACHE 1;
-
-
---
--- TOC entry 5002 (class 0 OID 0)
--- Dependencies: 232
--- Name: consulta_medica_id_consulta_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
---
-
-ALTER SEQUENCE public.consulta_medica_id_consulta_seq OWNED BY public.consulta_medica.id_consulta;
-
-
---
--- TOC entry 222 (class 1259 OID 18473)
--- Name: convenio; Type: TABLE; Schema: public; Owner: -
---
-
-CREATE TABLE public.convenio (
-    id_convenio integer NOT NULL,
-    nombre_ins_seg character varying(150) NOT NULL,
-    porcentaje integer,
-    estado character varying(20) DEFAULT 'activo'::character varying
+CREATE TABLE Convenio (
+    id_convenio      SERIAL PRIMARY KEY,
+    nombre_ins_seg   VARCHAR(150) NOT NULL,
+    porcentaje       INT NOT NULL DEFAULT 0 CHECK (porcentaje BETWEEN 0 AND 100),  -- % que cubre el seguro
+    estado           VARCHAR(20) DEFAULT 'activo'
 );
 
-
---
--- TOC entry 221 (class 1259 OID 18472)
--- Name: convenio_id_convenio_seq; Type: SEQUENCE; Schema: public; Owner: -
---
-
-CREATE SEQUENCE public.convenio_id_convenio_seq
-    AS integer
-    START WITH 1
-    INCREMENT BY 1
-    NO MINVALUE
-    NO MAXVALUE
-    CACHE 1;
-
-
---
--- TOC entry 5003 (class 0 OID 0)
--- Dependencies: 221
--- Name: convenio_id_convenio_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
---
-
-ALTER SEQUENCE public.convenio_id_convenio_seq OWNED BY public.convenio.id_convenio;
-
-
---
--- TOC entry 220 (class 1259 OID 18456)
--- Name: empleado; Type: TABLE; Schema: public; Owner: -
---
-
-CREATE TABLE public.empleado (
-    ci character varying(20) NOT NULL,
-    nombre character varying(100) NOT NULL,
-    paterno character varying(100) NOT NULL,
-    materno character varying(100),
-    rol character varying(50) NOT NULL,
-    especialidad character varying(100),
-    correo character varying(150),
-    telefono character varying(15),
-    password character varying(255) NOT NULL,
-    estado character varying(20) DEFAULT 'activo'::character varying NOT NULL,
-    remember_token character varying(100),
-    created_at timestamp(0) without time zone,
-    updated_at timestamp(0) without time zone
+-- Catálogo de diagnósticos frecuentes de primer nivel (CIE-10 / CIE-11).
+-- No se editan ni se borran filas: para dejar de usar un diagnóstico,
+-- se cambia su estado a 'inactivo' (así no se alteran las historias antiguas).
+CREATE TABLE Diagnostico (
+    id_diagnostico   SERIAL PRIMARY KEY,
+    cie10            VARCHAR(10) NOT NULL UNIQUE,
+    cie11            VARCHAR(10),
+    nombre           VARCHAR(150) NOT NULL,
+    grupo            VARCHAR(40) NOT NULL,
+    palabras_clave   TEXT,                   -- frases separadas por coma; sirven para sugerir el diagnóstico según el SOAP
+    estado           VARCHAR(20) NOT NULL DEFAULT 'activo'   -- activo / inactivo
 );
 
-
---
--- TOC entry 227 (class 1259 OID 18505)
--- Name: ficha_admision; Type: TABLE; Schema: public; Owner: -
---
-
-CREATE TABLE public.ficha_admision (
-    id_ficha integer NOT NULL,
-    fecha date,
-    hora time without time zone,
-    estado character varying(30) DEFAULT 'reservada'::character varying NOT NULL,
-    canal character varying(20) DEFAULT 'presencial'::character varying NOT NULL,
-    numero integer,
-    ci_paciente character varying(20) NOT NULL,
-    id_agenda integer
+-- Catálogo de precios de los servicios (módulo Pagos)
+CREATE TABLE Arancel (
+    id_arancel       SERIAL PRIMARY KEY,
+    nombre           VARCHAR(150) NOT NULL,
+    precio           NUMERIC(10,2) NOT NULL CHECK (precio >= 0),
+    estado           VARCHAR(20) NOT NULL DEFAULT 'activo'   -- activo / inactivo
 );
 
+-- Contador de códigos provisionales para pacientes sin cédula (SIN-00001, ...)
+CREATE SEQUENCE sin_cedula_seq;
 
---
--- TOC entry 226 (class 1259 OID 18504)
--- Name: ficha_admision_id_ficha_seq; Type: SEQUENCE; Schema: public; Owner: -
---
+-- Contador de números de recibo (1, 2, 3, ...)
+CREATE SEQUENCE recibo_seq;
 
-CREATE SEQUENCE public.ficha_admision_id_ficha_seq
-    AS integer
-    START WITH 1
-    INCREMENT BY 1
-    NO MINVALUE
-    NO MAXVALUE
-    CACHE 1;
+-- =============================================================================
+-- TABLAS DEPENDIENTES
+-- =============================================================================
 
-
---
--- TOC entry 5004 (class 0 OID 0)
--- Dependencies: 226
--- Name: ficha_admision_id_ficha_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
---
-
-ALTER SEQUENCE public.ficha_admision_id_ficha_seq OWNED BY public.ficha_admision.id_ficha;
-
-
---
--- TOC entry 219 (class 1259 OID 18446)
--- Name: paciente; Type: TABLE; Schema: public; Owner: -
---
-
-CREATE TABLE public.paciente (
-    ci character varying(20) NOT NULL,
-    nombre character varying(100) NOT NULL,
-    paterno character varying(100) NOT NULL,
-    materno character varying(100),
-    celular character varying(15),
-    fecha_nacimiento date,
-    sexo character varying(10),
-    direccion character varying(200),
-    password character varying(255),
-    remember_token character varying(100),
-    created_at timestamp(0) without time zone,
-    updated_at timestamp(0) without time zone
+-- Horario de un empleado en una fecha (agenda del personal, 24 h / 7 días).
+-- Si hora_fin <= hora_inicio, el horario termina al día siguiente.
+-- Los cupos solo se usan en los médicos (fichas); para el resto del personal son NULL.
+CREATE TABLE Agenda (
+    id_agenda        SERIAL PRIMARY KEY,
+    fecha            DATE NOT NULL,
+    hora_inicio      TIME NOT NULL,
+    hora_fin         TIME NOT NULL,
+    cupos            INT CHECK (cupos IS NULL OR cupos > 0),
+    estado           VARCHAR(20) NOT NULL DEFAULT 'abierta',   -- abierta / cerrada
+    ci_empleado      VARCHAR(20) NOT NULL,                     -- el empleado
+    CONSTRAINT agenda_horas_distintas CHECK (hora_inicio <> hora_fin),
+    FOREIGN KEY (ci_empleado) REFERENCES Empleado(Ci)
 );
 
-
---
--- TOC entry 231 (class 1259 OID 18553)
--- Name: pago; Type: TABLE; Schema: public; Owner: -
---
-
-CREATE TABLE public.pago (
-    id_pago integer NOT NULL,
-    fechapago timestamp without time zone,
-    montototal numeric(10,2),
-    id_ficha integer NOT NULL,
-    id_convenio integer
+CREATE TABLE Ficha_Admision (
+    id_ficha         SERIAL PRIMARY KEY,
+    fecha            DATE,
+    hora             TIME,
+    estado           VARCHAR(30) NOT NULL DEFAULT 'reservada', -- reservada / admitida / en_espera / atendida / cancelada / no_asistio
+    canal            VARCHAR(20) NOT NULL DEFAULT 'presencial',-- web / presencial
+    numero           INT,                                      -- número de ficha dentro de la agenda
+    ci_paciente      VARCHAR(20) NOT NULL,
+    id_agenda        INT,
+    FOREIGN KEY (ci_paciente) REFERENCES Paciente(Ci) ON UPDATE CASCADE,
+    FOREIGN KEY (id_agenda) REFERENCES Agenda(id_agenda)
 );
 
+-- Un paciente no puede reservar dos veces en la misma agenda
+CREATE UNIQUE INDEX ux_ficha_paciente_agenda
+    ON Ficha_Admision (ci_paciente, id_agenda)
+    WHERE estado <> 'cancelada';
 
---
--- TOC entry 230 (class 1259 OID 18552)
--- Name: pago_id_pago_seq; Type: SEQUENCE; Schema: public; Owner: -
---
+-- El número de ficha no se repite dentro de una misma agenda
+CREATE UNIQUE INDEX ux_ficha_agenda_numero
+    ON Ficha_Admision (id_agenda, numero);
 
-CREATE SEQUENCE public.pago_id_pago_seq
-    AS integer
-    START WITH 1
-    INCREMENT BY 1
-    NO MINVALUE
-    NO MAXVALUE
-    CACHE 1;
-
-
---
--- TOC entry 5005 (class 0 OID 0)
--- Dependencies: 230
--- Name: pago_id_pago_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
---
-
-ALTER SEQUENCE public.pago_id_pago_seq OWNED BY public.pago.id_pago;
-
-
---
--- TOC entry 235 (class 1259 OID 18594)
--- Name: receta; Type: TABLE; Schema: public; Owner: -
---
-
-CREATE TABLE public.receta (
-    id_receta integer NOT NULL,
-    fecha date,
-    detalles text,
-    id_consulta integer NOT NULL
+CREATE TABLE Triaje (
+    id_triaje           SERIAL PRIMARY KEY,
+    fecha               DATE,
+    hora                TIME,
+    peso                NUMERIC(5,2),
+    altura              NUMERIC(5,2),
+    temperatura         NUMERIC(4,1),
+    presion_arterial    VARCHAR(10),
+    frecuencia_cardiaca INT,
+    imc                 NUMERIC(5,2),
+    motivo_evaluacion   TEXT,
+    id_ficha            INT NOT NULL,
+    ci_empleado         VARCHAR(20) NOT NULL,
+    FOREIGN KEY (id_ficha) REFERENCES Ficha_Admision(id_ficha),
+    FOREIGN KEY (ci_empleado) REFERENCES Empleado(Ci)
 );
 
+-- Un solo triaje por ficha
+CREATE UNIQUE INDEX ux_triaje_ficha ON Triaje (id_ficha);
 
---
--- TOC entry 234 (class 1259 OID 18593)
--- Name: receta_id_receta_seq; Type: SEQUENCE; Schema: public; Owner: -
---
-
-CREATE SEQUENCE public.receta_id_receta_seq
-    AS integer
-    START WITH 1
-    INCREMENT BY 1
-    NO MINVALUE
-    NO MAXVALUE
-    CACHE 1;
-
-
---
--- TOC entry 5006 (class 0 OID 0)
--- Dependencies: 234
--- Name: receta_id_receta_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
---
-
-ALTER SEQUENCE public.receta_id_receta_seq OWNED BY public.receta.id_receta;
-
-
---
--- TOC entry 223 (class 1259 OID 18482)
--- Name: sin_cedula_seq; Type: SEQUENCE; Schema: public; Owner: -
---
-
-CREATE SEQUENCE public.sin_cedula_seq
-    START WITH 1
-    INCREMENT BY 1
-    NO MINVALUE
-    NO MAXVALUE
-    CACHE 1;
-
-
---
--- TOC entry 237 (class 1259 OID 18610)
--- Name: traslado; Type: TABLE; Schema: public; Owner: -
---
-
-CREATE TABLE public.traslado (
-    id_traslado integer NOT NULL,
-    fecha date,
-    hora time without time zone,
-    detalle text,
-    centro_envio character varying(150),
-    centro_recibido character varying(150),
-    id_consulta integer NOT NULL
+-- Cobro de una ficha. montototal es lo que paga el paciente (ya con el descuento del seguro).
+CREATE TABLE Pago (
+    id_pago             SERIAL PRIMARY KEY,
+    numero_recibo       INT NOT NULL UNIQUE DEFAULT nextval('recibo_seq'),  -- número correlativo del recibo
+    fechapago           TIMESTAMP,
+    montototal          NUMERIC(10,2),
+    metodo_pago         VARCHAR(20) NOT NULL DEFAULT 'efectivo'
+                        CHECK (metodo_pago IN ('efectivo', 'qr', 'seguro')),
+    porcentaje_aplicado INT NOT NULL DEFAULT 0
+                        CHECK (porcentaje_aplicado BETWEEN 0 AND 100),     -- % del seguro vigente al cobrar
+    id_ficha            INT NOT NULL,
+    id_convenio         INT,
+    ci_empleado         VARCHAR(20) NOT NULL,                              -- el cajero que cobró
+    FOREIGN KEY (id_ficha) REFERENCES Ficha_Admision(id_ficha),
+    FOREIGN KEY (id_convenio) REFERENCES Convenio(id_convenio),
+    FOREIGN KEY (ci_empleado) REFERENCES Empleado(Ci)
 );
 
+-- Un solo pago por ficha
+CREATE UNIQUE INDEX ux_pago_ficha ON Pago (id_ficha);
 
---
--- TOC entry 236 (class 1259 OID 18609)
--- Name: traslado_id_traslado_seq; Type: SEQUENCE; Schema: public; Owner: -
---
-
-CREATE SEQUENCE public.traslado_id_traslado_seq
-    AS integer
-    START WITH 1
-    INCREMENT BY 1
-    NO MINVALUE
-    NO MAXVALUE
-    CACHE 1;
-
-
---
--- TOC entry 5007 (class 0 OID 0)
--- Dependencies: 236
--- Name: traslado_id_traslado_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
---
-
-ALTER SEQUENCE public.traslado_id_traslado_seq OWNED BY public.traslado.id_traslado;
-
-
---
--- TOC entry 229 (class 1259 OID 18530)
--- Name: triaje; Type: TABLE; Schema: public; Owner: -
---
-
-CREATE TABLE public.triaje (
-    id_triaje integer NOT NULL,
-    fecha date,
-    hora time without time zone,
-    peso numeric(5,2),
-    altura numeric(5,2),
-    temperatura numeric(4,1),
-    presion_arterial character varying(10),
-    frecuencia_cardiaca integer,
-    imc numeric(5,2),
-    motivo_evaluacion text,
-    id_ficha integer NOT NULL,
-    ci_empleado character varying(20) NOT NULL
+-- Desglose de cada pago: qué servicios se cobraron y a qué precio
+CREATE TABLE Pago_Detalle (
+    id_detalle       SERIAL PRIMARY KEY,
+    cantidad         INT NOT NULL DEFAULT 1 CHECK (cantidad > 0),
+    precio_unitario  NUMERIC(10,2) NOT NULL CHECK (precio_unitario >= 0),
+    subtotal         NUMERIC(10,2) NOT NULL CHECK (subtotal >= 0),
+    id_pago          INT NOT NULL,
+    id_arancel       INT NOT NULL,
+    FOREIGN KEY (id_pago) REFERENCES Pago(id_pago) ON DELETE CASCADE,
+    FOREIGN KEY (id_arancel) REFERENCES Arancel(id_arancel)
 );
 
-
---
--- TOC entry 228 (class 1259 OID 18529)
--- Name: triaje_id_triaje_seq; Type: SEQUENCE; Schema: public; Owner: -
---
-
-CREATE SEQUENCE public.triaje_id_triaje_seq
-    AS integer
-    START WITH 1
-    INCREMENT BY 1
-    NO MINVALUE
-    NO MAXVALUE
-    CACHE 1;
-
-
---
--- TOC entry 5008 (class 0 OID 0)
--- Dependencies: 228
--- Name: triaje_id_triaje_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
---
-
-ALTER SEQUENCE public.triaje_id_triaje_seq OWNED BY public.triaje.id_triaje;
-
-
---
--- TOC entry 4802 (class 2604 OID 18487)
--- Name: agenda id_agenda; Type: DEFAULT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.agenda ALTER COLUMN id_agenda SET DEFAULT nextval('public.agenda_id_agenda_seq'::regclass);
-
-
---
--- TOC entry 4809 (class 2604 OID 18575)
--- Name: consulta_medica id_consulta; Type: DEFAULT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.consulta_medica ALTER COLUMN id_consulta SET DEFAULT nextval('public.consulta_medica_id_consulta_seq'::regclass);
-
-
---
--- TOC entry 4800 (class 2604 OID 18476)
--- Name: convenio id_convenio; Type: DEFAULT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.convenio ALTER COLUMN id_convenio SET DEFAULT nextval('public.convenio_id_convenio_seq'::regclass);
-
-
---
--- TOC entry 4804 (class 2604 OID 18508)
--- Name: ficha_admision id_ficha; Type: DEFAULT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.ficha_admision ALTER COLUMN id_ficha SET DEFAULT nextval('public.ficha_admision_id_ficha_seq'::regclass);
-
-
---
--- TOC entry 4808 (class 2604 OID 18556)
--- Name: pago id_pago; Type: DEFAULT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.pago ALTER COLUMN id_pago SET DEFAULT nextval('public.pago_id_pago_seq'::regclass);
-
-
---
--- TOC entry 4810 (class 2604 OID 18597)
--- Name: receta id_receta; Type: DEFAULT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.receta ALTER COLUMN id_receta SET DEFAULT nextval('public.receta_id_receta_seq'::regclass);
-
-
---
--- TOC entry 4811 (class 2604 OID 18613)
--- Name: traslado id_traslado; Type: DEFAULT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.traslado ALTER COLUMN id_traslado SET DEFAULT nextval('public.traslado_id_traslado_seq'::regclass);
-
-
---
--- TOC entry 4807 (class 2604 OID 18533)
--- Name: triaje id_triaje; Type: DEFAULT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.triaje ALTER COLUMN id_triaje SET DEFAULT nextval('public.triaje_id_triaje_seq'::regclass);
-
-
---
--- TOC entry 4822 (class 2606 OID 18498)
--- Name: agenda agenda_pkey; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.agenda
-    ADD CONSTRAINT agenda_pkey PRIMARY KEY (id_agenda);
-
-
---
--- TOC entry 4833 (class 2606 OID 18582)
--- Name: consulta_medica consulta_medica_pkey; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.consulta_medica
-    ADD CONSTRAINT consulta_medica_pkey PRIMARY KEY (id_consulta);
-
-
---
--- TOC entry 4820 (class 2606 OID 18481)
--- Name: convenio convenio_pkey; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.convenio
-    ADD CONSTRAINT convenio_pkey PRIMARY KEY (id_convenio);
-
-
---
--- TOC entry 4816 (class 2606 OID 18471)
--- Name: empleado empleado_correo_key; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.empleado
-    ADD CONSTRAINT empleado_correo_key UNIQUE (correo);
-
-
---
--- TOC entry 4818 (class 2606 OID 18469)
--- Name: empleado empleado_pkey; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.empleado
-    ADD CONSTRAINT empleado_pkey PRIMARY KEY (ci);
-
-
---
--- TOC entry 4824 (class 2606 OID 18516)
--- Name: ficha_admision ficha_admision_pkey; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.ficha_admision
-    ADD CONSTRAINT ficha_admision_pkey PRIMARY KEY (id_ficha);
-
-
---
--- TOC entry 4814 (class 2606 OID 18455)
--- Name: paciente paciente_pkey; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.paciente
-    ADD CONSTRAINT paciente_pkey PRIMARY KEY (ci);
-
-
---
--- TOC entry 4831 (class 2606 OID 18560)
--- Name: pago pago_pkey; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.pago
-    ADD CONSTRAINT pago_pkey PRIMARY KEY (id_pago);
-
-
---
--- TOC entry 4835 (class 2606 OID 18603)
--- Name: receta receta_pkey; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.receta
-    ADD CONSTRAINT receta_pkey PRIMARY KEY (id_receta);
-
-
---
--- TOC entry 4837 (class 2606 OID 18619)
--- Name: traslado traslado_pkey; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.traslado
-    ADD CONSTRAINT traslado_pkey PRIMARY KEY (id_traslado);
-
-
---
--- TOC entry 4828 (class 2606 OID 18540)
--- Name: triaje triaje_pkey; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.triaje
-    ADD CONSTRAINT triaje_pkey PRIMARY KEY (id_triaje);
-
-
---
--- TOC entry 4825 (class 1259 OID 18528)
--- Name: ux_ficha_agenda_numero; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE UNIQUE INDEX ux_ficha_agenda_numero ON public.ficha_admision USING btree (id_agenda, numero);
-
-
---
--- TOC entry 4826 (class 1259 OID 18527)
--- Name: ux_ficha_paciente_agenda; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE UNIQUE INDEX ux_ficha_paciente_agenda ON public.ficha_admision USING btree (ci_paciente, id_agenda) WHERE ((estado)::text <> 'cancelada'::text);
-
-
---
--- TOC entry 4829 (class 1259 OID 18551)
--- Name: ux_triaje_ficha; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE UNIQUE INDEX ux_triaje_ficha ON public.triaje USING btree (id_ficha);
-
-
---
--- TOC entry 4838 (class 2606 OID 18499)
--- Name: agenda agenda_ci_empleado_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.agenda
-    ADD CONSTRAINT agenda_ci_empleado_fkey FOREIGN KEY (ci_empleado) REFERENCES public.empleado(ci);
-
-
---
--- TOC entry 4845 (class 2606 OID 18588)
--- Name: consulta_medica consulta_medica_ci_empleado_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.consulta_medica
-    ADD CONSTRAINT consulta_medica_ci_empleado_fkey FOREIGN KEY (ci_empleado) REFERENCES public.empleado(ci);
-
-
---
--- TOC entry 4846 (class 2606 OID 18583)
--- Name: consulta_medica consulta_medica_id_ficha_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.consulta_medica
-    ADD CONSTRAINT consulta_medica_id_ficha_fkey FOREIGN KEY (id_ficha) REFERENCES public.ficha_admision(id_ficha);
-
-
---
--- TOC entry 4839 (class 2606 OID 18517)
--- Name: ficha_admision ficha_admision_ci_paciente_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.ficha_admision
-    ADD CONSTRAINT ficha_admision_ci_paciente_fkey FOREIGN KEY (ci_paciente) REFERENCES public.paciente(ci) ON UPDATE CASCADE;
-
-
---
--- TOC entry 4840 (class 2606 OID 18522)
--- Name: ficha_admision ficha_admision_id_agenda_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.ficha_admision
-    ADD CONSTRAINT ficha_admision_id_agenda_fkey FOREIGN KEY (id_agenda) REFERENCES public.agenda(id_agenda);
-
-
---
--- TOC entry 4843 (class 2606 OID 18566)
--- Name: pago pago_id_convenio_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.pago
-    ADD CONSTRAINT pago_id_convenio_fkey FOREIGN KEY (id_convenio) REFERENCES public.convenio(id_convenio);
-
-
---
--- TOC entry 4844 (class 2606 OID 18561)
--- Name: pago pago_id_ficha_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.pago
-    ADD CONSTRAINT pago_id_ficha_fkey FOREIGN KEY (id_ficha) REFERENCES public.ficha_admision(id_ficha);
-
-
---
--- TOC entry 4847 (class 2606 OID 18604)
--- Name: receta receta_id_consulta_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.receta
-    ADD CONSTRAINT receta_id_consulta_fkey FOREIGN KEY (id_consulta) REFERENCES public.consulta_medica(id_consulta);
-
-
---
--- TOC entry 4848 (class 2606 OID 18620)
--- Name: traslado traslado_id_consulta_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.traslado
-    ADD CONSTRAINT traslado_id_consulta_fkey FOREIGN KEY (id_consulta) REFERENCES public.consulta_medica(id_consulta);
-
-
---
--- TOC entry 4841 (class 2606 OID 18546)
--- Name: triaje triaje_ci_empleado_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.triaje
-    ADD CONSTRAINT triaje_ci_empleado_fkey FOREIGN KEY (ci_empleado) REFERENCES public.empleado(ci);
-
-
---
--- TOC entry 4842 (class 2606 OID 18541)
--- Name: triaje triaje_id_ficha_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.triaje
-    ADD CONSTRAINT triaje_id_ficha_fkey FOREIGN KEY (id_ficha) REFERENCES public.ficha_admision(id_ficha);
-
-
--- Completed on 2026-10-16 14:15:15
-
---
--- PostgreSQL database dump complete
---
-
-\unrestrict kbCPnkxzy1dvG8WWmjf78zNr4Fqu0ONBCwHeubRqP8nBgHSekyScmwzNMTVzS7s
+-- Datos generales de la consulta (el SOAP va en Registro_SOAP)
+CREATE TABLE Consulta_Medica (
+    id_consulta      SERIAL PRIMARY KEY,
+    fecha            DATE,
+    motivo           TEXT,
+    tipo             VARCHAR(50),
+    id_ficha         INT NOT NULL,
+    ci_empleado      VARCHAR(20) NOT NULL,
+    FOREIGN KEY (id_ficha) REFERENCES Ficha_Admision(id_ficha),
+    FOREIGN KEY (ci_empleado) REFERENCES Empleado(Ci)
+);
+
+-- Una sola consulta por ficha
+CREATE UNIQUE INDEX ux_consulta_ficha ON Consulta_Medica (id_ficha);
+
+-- Registro clínico en formato SOAP (uno por consulta).
+-- La A (análisis) es el diagnóstico elegido del catálogo.
+CREATE TABLE Registro_SOAP (
+    id_soap          SERIAL PRIMARY KEY,
+    subjetivo        TEXT,                  -- S: lo que cuenta el paciente
+    objetivo         TEXT,                  -- O: examen físico
+    plan             TEXT,                  -- P: plan de tratamiento
+    id_diagnostico   INT NOT NULL,          -- A: diagnóstico (CIE-10 / CIE-11)
+    id_consulta      INT NOT NULL UNIQUE,   -- UNIQUE = una consulta, un SOAP
+    FOREIGN KEY (id_diagnostico) REFERENCES Diagnostico(id_diagnostico),
+    FOREIGN KEY (id_consulta) REFERENCES Consulta_Medica(id_consulta)
+);
+
+CREATE TABLE Receta (
+    id_receta        SERIAL PRIMARY KEY,
+    fecha            DATE,
+    detalles         TEXT,
+    id_consulta      INT NOT NULL,
+    FOREIGN KEY (id_consulta) REFERENCES Consulta_Medica(id_consulta)
+);
+
+CREATE TABLE Traslado (
+    id_traslado      SERIAL PRIMARY KEY,
+    fecha            DATE,
+    hora             TIME,
+    detalle          TEXT,
+    centro_envio     VARCHAR(150),
+    centro_recibido  VARCHAR(150),
+    id_consulta      INT NOT NULL,
+    FOREIGN KEY (id_consulta) REFERENCES Consulta_Medica(id_consulta)
+);
 

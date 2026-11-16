@@ -1,14 +1,17 @@
 <?php
 
 use App\Http\Controllers\AgendaController;
+use App\Http\Controllers\ArancelController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ConsultaController;
+use App\Http\Controllers\ConvenioController;
 use App\Http\Controllers\CuentaController;
 use App\Http\Controllers\EmpleadoController;
 use App\Http\Controllers\FichaController;
 use App\Http\Controllers\PacienteAuthController;
 use App\Http\Controllers\PacienteController;
 use App\Http\Controllers\PacienteCuentaController;
+use App\Http\Controllers\PagoController;
 use App\Http\Controllers\PortalController;
 use App\Http\Controllers\ReporteController;
 use App\Http\Controllers\TriajeController;
@@ -54,6 +57,31 @@ Route::middleware(['auth', 'rol'])->group(function () {
         Route::resource('empleados', EmpleadoController::class)->except(['show', 'destroy']);
         Route::patch('empleados/{empleado}/baja', [EmpleadoController::class, 'baja'])->name('empleados.baja');
         Route::patch('empleados/{empleado}/alta', [EmpleadoController::class, 'alta'])->name('empleados.alta');
+
+        // Seguros (convenios) y precios de los servicios (aranceles)
+        Route::get('convenios', [ConvenioController::class, 'index'])->name('convenios.index');
+        Route::get('convenios/create', [ConvenioController::class, 'create'])->name('convenios.create');
+        Route::post('convenios', [ConvenioController::class, 'store'])->name('convenios.store');
+        Route::get('convenios/{convenio}/edit', [ConvenioController::class, 'edit'])
+            ->whereNumber('convenio')->name('convenios.edit');
+        Route::put('convenios/{convenio}', [ConvenioController::class, 'update'])
+            ->whereNumber('convenio')->name('convenios.update');
+        Route::patch('convenios/{convenio}/baja', [ConvenioController::class, 'baja'])
+            ->whereNumber('convenio')->name('convenios.baja');
+        Route::patch('convenios/{convenio}/alta', [ConvenioController::class, 'alta'])
+            ->whereNumber('convenio')->name('convenios.alta');
+
+        Route::get('aranceles', [ArancelController::class, 'index'])->name('aranceles.index');
+        Route::get('aranceles/create', [ArancelController::class, 'create'])->name('aranceles.create');
+        Route::post('aranceles', [ArancelController::class, 'store'])->name('aranceles.store');
+        Route::get('aranceles/{arancel}/edit', [ArancelController::class, 'edit'])
+            ->whereNumber('arancel')->name('aranceles.edit');
+        Route::put('aranceles/{arancel}', [ArancelController::class, 'update'])
+            ->whereNumber('arancel')->name('aranceles.update');
+        Route::patch('aranceles/{arancel}/baja', [ArancelController::class, 'baja'])
+            ->whereNumber('arancel')->name('aranceles.baja');
+        Route::patch('aranceles/{arancel}/alta', [ArancelController::class, 'alta'])
+            ->whereNumber('arancel')->name('aranceles.alta');
     });
 
     // Admisión (el administrador también entra)
@@ -105,10 +133,25 @@ Route::middleware(['auth', 'rol'])->group(function () {
             ->whereNumber('consulta')->name('show');
     });
 
+    // Pagos: los cobra el cajero (el administrador también entra)
+    Route::middleware('rol:cajero')->prefix('pagos')->name('pagos.')->group(function () {
+        Route::get('/', [PagoController::class, 'index'])->name('index');
+        Route::get('cobrar/{ficha}', [PagoController::class, 'create'])
+            ->whereNumber('ficha')->name('create');
+        Route::post('cobrar/{ficha}', [PagoController::class, 'store'])
+            ->whereNumber('ficha')->name('store');
+        Route::get('{pago}/recibo', [PagoController::class, 'recibo'])
+            ->whereNumber('pago')->name('recibo');
+    });
+
     // Reportes y cuadernos virtuales: administrador y médico (el médico ve solo lo suyo)
     Route::middleware('rol:administrador,medico')->prefix('reportes')->name('reportes.')->group(function () {
         Route::get('/', [ReporteController::class, 'index'])->name('index');
         Route::get('pdf', [ReporteController::class, 'pdf'])->name('pdf');
         Route::get('excel', [ReporteController::class, 'excel'])->name('excel');
+
+        // Gráficos (pantalla y PDF con las imágenes de las gráficas)
+        Route::get('graficos', [ReporteController::class, 'graficos'])->name('graficos');
+        Route::post('graficos/pdf', [ReporteController::class, 'graficosPdf'])->name('graficos.pdf');
     });
 });

@@ -8,7 +8,7 @@
 </head>
 <body>
 
-<nav class="navbar navbar-dark ce-topbar">
+<nav class="navbar navbar-dark ce-topbar d-print-none">
     <div class="container-fluid">
         <button class="navbar-toggler d-md-none" type="button"
                 data-bs-toggle="offcanvas" data-bs-target="#menu">
@@ -34,7 +34,7 @@
 
 <div class="container-fluid">
     <div class="row">
-        <div class="col-md-3 col-lg-2 p-0 ce-sidebar">
+        <div class="col-md-3 col-lg-2 p-0 ce-sidebar d-print-none">
             <div class="offcanvas-md offcanvas-start" tabindex="-1" id="menu">
                 <div class="offcanvas-header">
                     <h5 class="offcanvas-title">Menú</h5>

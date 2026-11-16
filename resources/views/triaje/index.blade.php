@@ -37,9 +37,9 @@
                     <td>
                         @if($f->agenda?->medico)
                             {{ $f->agenda->medico->paterno }}, {{ $f->agenda->medico->nombre }}
-                            @if($f->agenda->medico->especialidad)
-                                <br><small class="text-secondary">{{ $f->agenda->medico->especialidad }}</small>
-                            @endif
+                            <br><small class="text-secondary">
+                                {{ $f->agenda->medico->ci }}@if($f->agenda->medico->especialidad) · {{ $f->agenda->medico->especialidad }}@endif
+                            </small>
                         @else
                             —
                         @endif
@@ -96,7 +96,12 @@
                             {{ $t->peso }} kg · {{ $t->altura }} cm · IMC {{ $t->imc }}
                         </small>
                     </td>
-                    <td>{{ $t->enfermero?->nombre }} {{ $t->enfermero?->paterno }}</td>
+                    <td>
+                        {{ $t->enfermero?->nombre }} {{ $t->enfermero?->paterno }}
+                        @if($t->enfermero)
+                            <br><small class="text-secondary">{{ $t->enfermero->ci }}</small>
+                        @endif
+                    </td>
                     <td>
                         <span class="badge text-bg-{{ \App\Models\Ficha::COLORES[$t->ficha->estado] ?? 'secondary' }}">
                             {{ \App\Models\Ficha::ESTADOS[$t->ficha->estado] ?? $t->ficha->estado }}

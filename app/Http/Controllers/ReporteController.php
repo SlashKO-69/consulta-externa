@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Exports\ReporteExport;
+use App\Services\ReporteGraficoService;
 use App\Services\ReporteService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
@@ -18,8 +19,22 @@ class ReporteController extends Controller
 {
     private const POR_PAGINA = 90;
 
-    public function __construct(private ReporteService $reportes)
-    {
+    /** Gráficos que se incluyen en el PDF, en este orden (clave => título). */
+    private const GRAFICOS = [
+        'grafEstado'       => 'Fichas por estado',
+        'grafCanal'        => 'Fichas por canal',
+        'grafEspecialidad' => 'Atenciones por especialidad',
+        'grafDia'          => 'Atenciones en el tiempo',
+        'grafEdad'         => 'Enfermedades más frecuentes por grupo de edad',
+        'grafEpoca'        => 'Enfermedades por época del año',
+        'grafDiagnostico'  => 'Diagnósticos más frecuentes (CIE-10)',
+        'grafMedico'       => 'Pacientes atendidos por médico y especialidad',
+    ];
+
+    public function __construct(
+        private ReporteService $reportes,
+        private ReporteGraficoService $graficos
+    ) {
     }
 
     // -------------------------------------------------------------------------
@@ -44,13 +59,6 @@ class ReporteController extends Controller
             ['path' => $request->url(), 'query' => $request->query()]
         );
 
-        $especialidades = DB::table('empleado')
-            ->where('rol', 'medico')
-            ->whereNotNull('especialidad')
-            ->distinct()
-            ->orderBy('especialidad')
-            ->pluck('especialidad');
-
         return view('reportes.index', [
             'f'              => Arr::except($f, ['medico_exacto']),
             'tipos'          => ReporteService::TIPOS,
@@ -60,9 +68,60 @@ class ReporteController extends Controller
             'columnas'       => $datos['columnas'],
             'paginador'      => $paginador,
             'total'          => $total,
-            'especialidades' => $especialidades,
+            'especialidades' => $this->especialidades(),
             'esAdmin'        => $u->rol === 'administrador',
         ]);
+    }
+
+    // -------------------------------------------------------------------------
+    // Gráficos (pantalla)
+    // -------------------------------------------------------------------------
+    public function graficos(Request $request)
+    {
+        $u = Auth::user();
+        $f = $this->filtros($request);
+
+        return view('reportes.graficos', [
+            'f'              => Arr::except($f, ['medico_exacto']),
+            'tipos'          => ReporteService::TIPOS,
+            'subtitulo'      => $this->subtitulo($f),
+            'g'              => $this->graficos->generar($f),
+            'especialidades' => $this->especialidades(),
+            'esAdmin'        => $u->rol === 'administrador',
+        ]);
+    }
+
+    // -------------------------------------------------------------------------
+    // Gráficos (PDF): el navegador manda las imágenes de las gráficas
+    // -------------------------------------------------------------------------
+    public function graficosPdf(Request $request)
+    {
+        $f = $this->filtros($request);   // los filtros viajan en la dirección (query string)
+        $g = $this->graficos->generar($f);
+
+        // Solo se aceptan los gráficos conocidos y que sean imágenes PNG de tamaño razonable
+        $imagenes = [];
+        foreach (self::GRAFICOS as $clave => $nombre) {
+            $img = $request->input('img.' . $clave);
+
+            if (is_string($img)
+                && str_starts_with($img, 'data:image/png;base64,')
+                && strlen($img) < 2_500_000) {
+                $imagenes[] = ['nombre' => $nombre, 'src' => $img];
+            }
+        }
+
+        return Pdf::loadView('reportes.graficos_pdf', [
+            'subtitulo'  => $this->subtitulo($f),
+            'totales'    => $g['totales'],
+            'resumen'    => $g['resumen'],
+            'destacados' => $g['destacados'],
+            'imagenes'   => $imagenes,
+            'emitido'    => now()->format('d/m/Y H:i'),
+            'usuario'    => trim(Auth::user()->nombre . ' ' . Auth::user()->paterno),
+        ])
+            ->setPaper('a4', 'portrait')
+            ->download('graficos-' . $f['desde'] . '-' . $f['hasta'] . '.pdf');
     }
 
     // -------------------------------------------------------------------------
@@ -138,6 +197,16 @@ class ReporteController extends Controller
             'paciente'      => $this->texto($request->query('paciente')) ?: null,
             'estado'        => isset(ReporteService::ESTADOS[$estado]) ? $estado : null,
         ];
+    }
+
+    private function especialidades()
+    {
+        return DB::table('empleado')
+            ->where('rol', 'medico')
+            ->whereNotNull('especialidad')
+            ->distinct()
+            ->orderBy('especialidad')
+            ->pluck('especialidad');
     }
 
     /** Texto de búsqueda limpio (sin espacios de más y con largo máximo). */
