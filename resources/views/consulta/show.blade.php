@@ -60,7 +60,7 @@
     </div>
 </div>
 
-<div class="card">
+<div class="card mb-3">
     <div class="card-header">Receta</div>
     <div class="card-body">
         @forelse ($recetas as $r)
@@ -70,4 +70,12 @@
         @endforelse
     </div>
 </div>
+
+@if (auth()->user()->rol === 'medico')
+    <div class="d-grid d-sm-flex justify-content-sm-end">
+        <a href="{{ route('traslados.create', request()->route('consulta')) }}" class="btn btn-outline-primary">
+            Referir paciente
+        </a>
+    </div>
+@endif
 @endsection

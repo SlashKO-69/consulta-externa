@@ -14,6 +14,7 @@ use App\Http\Controllers\PacienteCuentaController;
 use App\Http\Controllers\PagoController;
 use App\Http\Controllers\PortalController;
 use App\Http\Controllers\ReporteController;
+use App\Http\Controllers\TrasladoController;
 use App\Http\Controllers\TriajeController;
 use Illuminate\Support\Facades\Route;
 
@@ -131,6 +132,26 @@ Route::middleware(['auth', 'rol'])->group(function () {
             ->whereNumber('ficha')->name('store');
         Route::get('{consulta}', [ConsultaController::class, 'show'])
             ->whereNumber('consulta')->name('show');
+    });
+
+    // Traslados (referencia y contra-referencia): médico y admisión
+    // (el administrador solo consulta; el controlador no le deja escribir)
+    Route::middleware('rol:medico,admision')->prefix('traslados')->name('traslados.')->group(function () {
+        Route::get('/', [TrasladoController::class, 'index'])->name('index');
+
+        Route::get('consulta/{consulta}/crear', [TrasladoController::class, 'create'])
+            ->whereNumber('consulta')->name('create');
+        Route::post('consulta/{consulta}', [TrasladoController::class, 'store'])
+            ->whereNumber('consulta')->name('store');
+
+        Route::get('{id}', [TrasladoController::class, 'show'])
+            ->whereNumber('id')->name('show');
+        Route::get('{id}/pdf', [TrasladoController::class, 'pdf'])
+            ->whereNumber('id')->name('pdf');
+        Route::get('{id}/contra', [TrasladoController::class, 'contra'])
+            ->whereNumber('id')->name('contra');
+        Route::post('{id}/contra', [TrasladoController::class, 'storeContra'])
+            ->whereNumber('id')->name('contra.store');
     });
 
     // Pagos: los cobra el cajero (el administrador también entra)
