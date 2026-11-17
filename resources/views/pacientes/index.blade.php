@@ -11,17 +11,50 @@
 </div>
 
 <form method="GET" class="row g-2 mb-3">
-    <div class="col-md-8">
+    <div class="col-12 col-md-7">
         <input type="search" name="q" value="{{ $q }}" class="form-control"
-               placeholder="Buscar por cédula, nombre o apellido">
+               placeholder="Buscar por cédula, nombre o apellido" aria-label="Buscar paciente">
     </div>
-    <div class="col-md-4">
-        <button class="btn btn-outline-primary">Buscar</button>
-        <a href="{{ route('pacientes.index') }}" class="btn btn-link">Limpiar</a>
+    <div class="col-8 col-md-3">
+        <button class="btn btn-primary w-100">Buscar</button>
+    </div>
+    <div class="col-4 col-md-2">
+        <a href="{{ route('pacientes.index') }}" class="btn btn-outline-secondary w-100">Limpiar</a>
     </div>
 </form>
 
-<div class="card">
+{{-- Celular: una tarjeta por paciente --}}
+<div class="d-md-none">
+    <div class="list-group mb-3">
+        @forelse($pacientes as $p)
+            <div class="list-group-item">
+                <div class="fw-semibold">{{ $p->paterno }} {{ $p->materno }}, {{ $p->nombre }}</div>
+                <div class="small text-body-secondary">
+                    {{ $p->ci }}
+                    @if($p->sin_cedula)
+                        <span class="badge text-bg-secondary ms-1">Sin cédula</span>
+                    @endif
+                </div>
+                <div class="small text-body-secondary">
+                    {{ $p->edad_texto }} · {{ \App\Models\Paciente::SEXOS[$p->sexo] ?? '—' }} · {{ $p->celular ?: 'Sin celular' }}
+                </div>
+                <div class="d-flex gap-2 mt-2">
+                    <a href="{{ route('fichas.create', ['ci' => $p->ci]) }}" class="btn btn-sm btn-outline-success flex-fill">
+                        <i class="bi bi-ticket-detailed"></i> Nueva ficha
+                    </a>
+                    <a href="{{ route('pacientes.edit', $p) }}" class="btn btn-sm btn-outline-primary flex-fill">
+                        <i class="bi bi-pencil"></i> Editar
+                    </a>
+                </div>
+            </div>
+        @empty
+            <div class="list-group-item text-center text-secondary py-4">No se encontraron pacientes.</div>
+        @endforelse
+    </div>
+</div>
+
+{{-- Pantalla ancha: tabla --}}
+<div class="card d-none d-md-block">
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
             <thead>

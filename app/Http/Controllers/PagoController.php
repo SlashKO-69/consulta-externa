@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 class PagoController extends Controller
 {
@@ -62,8 +63,9 @@ class PagoController extends Controller
 
         $aranceles = DB::table('arancel')->where('estado', 'activo')->orderBy('nombre')->get();
         $convenios = DB::table('convenio')->where('estado', 'activo')->orderBy('nombre_ins_seg')->get();
+        $sugeridos = $this->serviciosSugeridos($ficha, $aranceles);
 
-        return view('pagos.cobrar', compact('ficha', 'aranceles', 'convenios'));
+        return view('pagos.cobrar', compact('ficha', 'aranceles', 'convenios', 'sugeridos'));
     }
 
     /** Registra el cobro: calcula todo en el servidor, no confía en los totales de la pantalla. */
@@ -228,5 +230,48 @@ class PagoController extends Controller
         }
 
         return null;
+    }
+
+    /**
+     * Servicio que se deja marcado al abrir el cobro. Es solo una sugerencia:
+     * el cajero puede desmarcarlo. Si no hay coincidencia, devuelve una lista vacía.
+     *
+     * @return int[]
+     */
+    private function serviciosSugeridos($ficha, $aranceles): array
+    {
+        // Si la ficha ya tuvo consulta de control, se sugiere el servicio de seguimiento
+        $tipo = DB::table('consulta_medica')->where('id_ficha', $ficha->id_ficha)->value('tipo');
+
+        if ($tipo !== null && Str::ascii(mb_strtolower($tipo)) === 'control') {
+            $claves = ['consulta de control'];
+        } else {
+            // Si no, se usa la especialidad del médico de la agenda de la ficha
+            $especialidad = DB::table('agenda as a')
+                ->join('empleado as e', 'e.ci', '=', 'a.ci_empleado')
+                ->where('a.id_agenda', $ficha->id_agenda)
+                ->value('e.especialidad');
+
+            $claves = match (Str::ascii(mb_strtolower((string) $especialidad))) {
+                'general'          => ['consulta medica general'],
+                'medicina interna' => ['medicina interna'],
+                'ginecologia'      => ['ginecolog'],
+                'odontologia'      => ['odontolog'],
+                'pediatria'        => ['pediatric'],
+                default            => [],
+            };
+        }
+
+        foreach ($claves as $clave) {
+            $encontrado = $aranceles->first(
+                fn ($a) => str_contains(Str::ascii(mb_strtolower($a->nombre)), $clave)
+            );
+
+            if ($encontrado) {
+                return [(int) $encontrado->id_arancel];
+            }
+        }
+
+        return [];
     }
 }

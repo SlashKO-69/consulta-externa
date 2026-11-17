@@ -1,6 +1,6 @@
 
 Esto es para generar todos los datos o cargarlos denuevo, como un rebirh
-     php artisan db:seed
+    php artisan db:seed
 En el caso q quiera resetear explusivamente al administrador
     php artisan db:seed --class=AdminSeeder
 Esto lo utilizo para borrar todos los datos, en caso de cualquier modificacion
@@ -8,5 +8,4 @@ Esto lo utilizo para borrar todos los datos, en caso de cualquier modificacion
 Borra todas las tablas, las crea denuevo, y vuelve a crear el usuario administrador
     php artisan migrate:fresh --seed
 
-   
-
+    

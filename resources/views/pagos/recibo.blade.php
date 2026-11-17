@@ -3,6 +3,34 @@
 @section('titulo', 'Recibo')
 
 @section('contenido')
+<style>
+    /* El recibo siempre se ve como papel: fondo blanco y texto oscuro, sin importar el tema de la app */
+    .recibo {
+        --bs-card-bg: #fff;
+        background-color: #fff !important;
+        color: #212529 !important;
+        border-color: #dee2e6 !important;
+    }
+    .recibo .table {
+        --bs-table-bg: #fff;
+        --bs-table-color: #212529;
+        --bs-table-border-color: #dee2e6;
+    }
+    .recibo .text-body-secondary {
+        color: #6c757d !important;
+    }
+
+    /* Al imprimir sale solo el recibo, sin bordes ni sombras */
+    @media print {
+        .recibo {
+            border: 0 !important;
+            box-shadow: none !important;
+            width: 100% !important;
+            max-width: 100% !important;
+        }
+    }
+</style>
+
 <div class="d-flex justify-content-between align-items-center mb-3 d-print-none">
     <h1 class="h3 mb-0">Recibo</h1>
     <div class="d-flex gap-2">
@@ -11,7 +39,7 @@
     </div>
 </div>
 
-<div class="card col-lg-7 mx-auto" data-bs-theme="light">
+<div class="card recibo col-lg-7 mx-auto" data-bs-theme="light">
     <div class="card-body">
         <div class="d-flex justify-content-between mb-3">
             <div>

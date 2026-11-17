@@ -46,7 +46,7 @@
             </div>
         </div>
 
-        <main class="col-md-9 col-lg-10 p-4">
+        <main class="col-md-9 col-lg-10 p-3 p-md-4">
             @include('partials.alertas')
             @yield('contenido')
         </main>

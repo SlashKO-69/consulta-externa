@@ -3,6 +3,16 @@
 @section('titulo', 'Fichas')
 
 @section('contenido')
+@php
+    $estadoActual = (string) $estado;
+    // Cada botón conserva la fecha y la búsqueda actuales y cambia solo el estado
+    $enlaceEstado = fn (string $valor) => route('fichas.index', array_filter([
+        'fecha'  => $fecha,
+        'q'      => $q,
+        'estado' => $valor,
+    ], fn ($v) => $v !== '' && $v !== null));
+@endphp
+
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
     <div>
         <h3 class="mb-0">Fichas de atención</h3>
@@ -13,31 +23,102 @@
     </a>
 </div>
 
-<form method="GET" class="row g-2 mb-3">
-    <div class="col-md-3">
-        <label class="form-label small text-secondary mb-1">Fecha</label>
-        <input type="date" name="fecha" value="{{ $fecha }}" class="form-control">
+<form method="GET" class="row g-2 mb-2">
+    <div class="col-8 col-md-3">
+        <input type="date" name="fecha" value="{{ $fecha }}" class="form-control" aria-label="Fecha">
     </div>
-    <div class="col-md-3">
-        <label class="form-label small text-secondary mb-1">Estado</label>
-        <select name="estado" class="form-select">
-            <option value="">Todos</option>
-            @foreach(\App\Models\Ficha::ESTADOS as $clave => $nombre)
-                <option value="{{ $clave }}" @selected($estado === $clave)>{{ $nombre }}</option>
-            @endforeach
-        </select>
+    <div class="col-4 col-md-1">
+        <a href="{{ route('fichas.index') }}" class="btn btn-outline-secondary w-100">Hoy</a>
     </div>
-    <div class="col-md-3">
-        <label class="form-label small text-secondary mb-1">Paciente</label>
-        <input type="search" name="q" value="{{ $q }}" class="form-control" placeholder="Cédula o nombre">
+    <div class="col-8 col-md-5">
+        <input type="search" name="q" value="{{ $q }}" class="form-control" placeholder="Cédula o nombre" aria-label="Paciente">
     </div>
-    <div class="col-md-3 d-flex align-items-end gap-2">
-        <button class="btn btn-outline-primary">Filtrar</button>
-        <a href="{{ route('fichas.index') }}" class="btn btn-link">Hoy</a>
+    <div class="col-4 col-md-3">
+        <button class="btn btn-primary w-100">Filtrar</button>
     </div>
+    {{-- Así el filtro de estado no se pierde al buscar por fecha o nombre --}}
+    <input type="hidden" name="estado" value="{{ $estadoActual }}">
 </form>
 
-<div class="card">
+{{-- Filtro por estado: se aplica al tocar --}}
+<div class="d-flex flex-wrap gap-2 mb-3" role="group" aria-label="Estado de la ficha">
+    <a href="{{ $enlaceEstado('') }}"
+       class="btn btn-sm rounded-pill {{ $estadoActual === '' ? 'btn-primary' : 'btn-outline-primary' }}">Todos</a>
+    @foreach(\App\Models\Ficha::ESTADOS as $clave => $nombre)
+        <a href="{{ $enlaceEstado((string) $clave) }}"
+           class="btn btn-sm rounded-pill {{ $estadoActual === (string) $clave ? 'btn-primary' : 'btn-outline-primary' }}">{{ $nombre }}</a>
+    @endforeach
+</div>
+
+{{-- Celular: una tarjeta por ficha --}}
+<div class="d-md-none">
+    <div class="list-group mb-3">
+        @forelse($fichas as $f)
+            <div class="list-group-item">
+                <div class="d-flex justify-content-between align-items-start gap-2">
+                    <div>
+                        <div class="fw-semibold">{{ $f->paciente->paterno }} {{ $f->paciente->materno }}, {{ $f->paciente->nombre }}</div>
+                        <div class="small text-body-secondary">
+                            {{ $f->ci_paciente }} · Ficha N.º {{ $f->numero ?? '—' }} · {{ substr($f->hora, 0, 5) }}
+                        </div>
+                        <div class="small text-body-secondary">
+                            @if($f->agenda?->medico)
+                                {{ $f->agenda->medico->paterno }}, {{ $f->agenda->medico->nombre }}@if($f->agenda->medico->especialidad) · {{ $f->agenda->medico->especialidad }}@endif
+                            @else
+                                Sin médico
+                            @endif
+                            · {{ $f->canal === 'web' ? 'En línea' : 'Presencial' }}
+                        </div>
+                    </div>
+                    <span class="badge text-bg-{{ \App\Models\Ficha::COLORES[$f->estado] ?? 'secondary' }} flex-shrink-0">
+                        {{ \App\Models\Ficha::ESTADOS[$f->estado] ?? $f->estado }}
+                    </span>
+                </div>
+
+                <div class="d-flex flex-wrap gap-2 mt-2">
+                    <a href="{{ route('fichas.comprobante', $f) }}" target="_blank" class="btn btn-sm btn-outline-secondary flex-fill">
+                        <i class="bi bi-printer"></i> Comprobante
+                    </a>
+
+                    @if($f->estado === 'reservada')
+                        @if($f->fecha->isToday())
+                            <form method="POST" action="{{ route('fichas.admitir', $f) }}" class="d-flex flex-fill">
+                                @csrf @method('PATCH')
+                                <button class="btn btn-sm btn-outline-success w-100">
+                                    <i class="bi bi-box-arrow-in-right"></i> Admitir
+                                </button>
+                            </form>
+                        @endif
+
+                        @if($f->fecha->lt(today()))
+                            <form method="POST" action="{{ route('fichas.noasistio', $f) }}" class="d-flex flex-fill"
+                                  data-confirm="¿Marcar esta ficha como «No asistió»?"
+                                  data-confirm-estilo="warning">
+                                @csrf @method('PATCH')
+                                <button class="btn btn-sm btn-outline-warning w-100">
+                                    <i class="bi bi-person-dash"></i> No asistió
+                                </button>
+                            </form>
+                        @endif
+
+                        <form method="POST" action="{{ route('fichas.cancelar', $f) }}" class="d-flex flex-fill"
+                              data-confirm="¿Cancelar esta ficha? El cupo quedará libre.">
+                            @csrf @method('PATCH')
+                            <button class="btn btn-sm btn-outline-danger w-100">
+                                <i class="bi bi-x-circle"></i> Cancelar
+                            </button>
+                        </form>
+                    @endif
+                </div>
+            </div>
+        @empty
+            <div class="list-group-item text-center text-secondary py-4">No hay fichas para ese filtro.</div>
+        @endforelse
+    </div>
+</div>
+
+{{-- Pantalla ancha: tabla --}}
+<div class="card d-none d-md-block">
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
             <thead>

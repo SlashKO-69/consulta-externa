@@ -23,6 +23,7 @@ class DatabaseSeeder extends Seeder
             DiagnosticoSeeder::class, 
             EmpleadoSeeder::class,
             PacienteSeeder::class,
+             ArancelSeeder::class,
             AgendaSeeder::class,
             FichaSeeder::class,
             TriajeSeeder::class,
